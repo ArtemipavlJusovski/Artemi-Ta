@@ -1,0 +1,144 @@
+===== README_KONTROLL_ET.md =====
+# PostgreSQL bank – kontrollaruanne
+
+GitHub Actionsi ajutine Linuxi testkeskkond. Kõik kliendiandmed on sünteetilised.
+Päris PostgreSQL, crontab ja pg_dump; varukoopia loodi croniga.
+Ajastatud test käivitas sama varundusskripti kord minutis; pärast kontrolli jäi alles igapäevane ajastus kell 10.15.
+Varukoopia taastati eraldi andmebaasi, kontrolliti 20 klienti, 20 kontot, kuut tabelit ja üht vaadet ning võrreldi alg- ja taastatud andmeid.
+Ajutine CI-masin eemaldatakse jooksu lõpus; püsiva serveri igapäevane töö ei ole seega tõendatud.
+
+CI jooks: https://github.com/ArtemipavlJusovski/Artemi-Ta/actions/runs/51164976830
+Commit: cd5f0c3b860ea96859c8659c1748c0e0aba72aeb
+Tue Dec 22 20:44:07 UTC 2026
+
+===== crontab_postgres.txt =====
+15 10 * * * /var/lib/postgresql/my_backup.sh bank >> /var/lib/postgresql/bank_backups/cron.log 2>&1
+
+===== crontab_during_test.txt =====
+15 10 * * * /var/lib/postgresql/my_backup.sh bank >> /var/lib/postgresql/bank_backups/cron.log 2>&1
+* * * * * BACKUP_DIR=/var/lib/postgresql/bank_backups/cron-proof /var/lib/postgresql/my_backup.sh bank >> /var/lib/postgresql/bank_backups/cron-proof/cron.log 2>&1
+
+===== cron.log =====
+/var/lib/postgresql/bank_backups/cron-proof/bank_20261222_204401.sql
+
+===== cron_evidence.txt =====
+Tue Dec 22 20:44:06 UTC 2026
+active
+  File: /var/lib/postgresql/bank_backups/cron-proof/bank_20261222_204401.sql
+  Size: 16210     	Blocks: 32         IO Block: 4096   regular file
+Device: 252,0	Inode: 1597317     Links: 1
+Access: (0600/-rw-------)  Uid: (  987/postgres)   Gid: (  987/postgres)
+Access: 2026-12-22 20:44:06.889707237 +0000
+Modify: 2026-12-22 20:44:02.002598384 +0000
+Change: 2026-12-22 20:44:02.003651594 +0000
+ Birth: 2026-12-22 20:44:02.001651571 +0000
+25dc2842287586234b38d9e57334a1e1578425051e2405c3ebe98a3d0696520e  submission/bank_backup.sql
+
+===== kontroll.txt =====
+ database_name | database_tablespace | tablespace_path 
+---------------+---------------------+-----------------
+ bank          | tbl_bank            | /data/bank
+(1 row)
+
+ customers 
+-----------
+        20
+(1 row)
+
+ accounts 
+----------
+       20
+(1 row)
+
+ customer_accounts_rows 
+------------------------
+                     20
+(1 row)
+
+ customertypes 
+---------------
+             2
+(1 row)
+
+ accounttypes 
+--------------
+            2
+(1 row)
+
+ transactions 
+--------------
+            0
+(1 row)
+
+ base_tables 
+-------------
+           6
+(1 row)
+
+ views 
+-------
+     1
+(1 row)
+
+NOTICE:  OK: bank, tbl_bank, /data/bank, 20 customers, 20 accounts, 6 tables, 1 view
+DO
+
+===== restore_checks.txt =====
+ database_name | database_tablespace | tablespace_path 
+---------------+---------------------+-----------------
+ bank          | tbl_bank            | /data/bank
+(1 row)
+
+ customers 
+-----------
+        20
+(1 row)
+
+ accounts 
+----------
+       20
+(1 row)
+
+ customer_accounts_rows 
+------------------------
+                     20
+(1 row)
+
+ customertypes 
+---------------
+             2
+(1 row)
+
+ accounttypes 
+--------------
+            2
+(1 row)
+
+ transactions 
+--------------
+            0
+(1 row)
+
+ base_tables 
+-------------
+           6
+(1 row)
+
+ views 
+-------
+     1
+(1 row)
+
+NOTICE:  OK: bank, tbl_bank, /data/bank, 20 customers, 20 accounts, 6 tables, 1 view
+DO
+             conname             | convalidated 
+---------------------------------+--------------
+ account_account_type_fkey       | t
+ account_customer_id_fkey        | t
+ customer_customer_type_fkey     | t
+ transaction_credit_account_fkey | t
+ transaction_debit_account_fkey  | t
+(5 rows)
+
+
+Customer and account row comparison: PASS (identical after restore).
