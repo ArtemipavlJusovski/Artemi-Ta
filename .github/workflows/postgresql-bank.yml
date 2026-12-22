@@ -1,0 +1,31 @@
+name: PostgreSQL bank - backup and restore
+on:
+  push:
+    branches: [coursework/postgresql-bank-n6]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL and cron if necessary
+        run: |
+          if ! command -v psql || ! command -v pg_dump || ! command -v crontab || ! command -v pg_lsclusters; then
+            sudo apt-get update -qq
+            sudo apt-get install -y postgresql postgresql-client cron
+          fi
+          pg_lsclusters
+      - name: Create database, schedule backup, restore and verify
+        working-directory: coursework/postgresql-bank
+        run: bash verify_in_ci.sh
+      - name: Upload backup and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bank-postgresql-backup-evidence
+          path: coursework/postgresql-bank/submission/
+          if-no-files-found: warn
+          retention-days: 30
